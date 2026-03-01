@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>相次ぐ恐慌クイズ</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{
+  font-family:'M PLUS Rounded 1c',sans-serif;
+  text-align:center;
+  background:linear-gradient(135deg,#fde68a,#fbcfe8);
+}
+
+h1{margin-top:30px;}
+
+#quizBox{margin-top:30px;}
+
+.choice{
+  display:block;
+  margin:10px auto;
+  padding:14px;
+  width:340px;
+  font-size:18px;
+  border:none;
+  border-radius:20px;
+  cursor:pointer;
+  background:white;
+}
+
+.correct{background:#86efac !important;}
+.wrong{background:#fca5a5 !important;}
+
+#timer{font-size:20px;color:#ef4444;margin-bottom:10px;}
+
+#feedback{
+  margin-top:10px;
+  font-size:18px;
+  font-weight:bold;
+}
+
+.resultBtn{
+  margin:15px;
+  padding:12px 25px;
+  font-size:18px;
+  border:none;
+  border-radius:20px;
+  background:#818cf8;
+  color:white;
+  cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<h1>🌊 相次ぐ恐慌クイズ 🌊</h1>
+
+<div id="quizBox">
+  <div id="timer"></div>
+  <h2 id="question"></h2>
+  <div id="choices"></div>
+  <div id="feedback"></div>
+</div>
+
+<div id="result"></div>
+
+<script>
+
+const quizData = [
+
+{q:"1923年9月に戦後恐慌から脱却できない日本に襲い掛かった災害は？",
+choices:["関東大震災","濃尾地震","伊勢湾台風","阪神淡路大震災"],
+a:"関東大震災"},
+
+{q:"それによって不景気が加速したことは？",
+choices:["震災恐慌","金融恐慌","昭和恐慌","世界恐慌"],
+a:"震災恐慌"},
+
+{q:"1926年1月に組閣したのは？",
+choices:["若槻礼次郎","浜口雄幸","田中義一","犬養毅"],
+a:"若槻礼次郎"},
+
+{q:"国会で失言した大蔵大臣は？",
+choices:["片岡直温","井上準之助","高橋是清","若槻礼次郎"],
+a:"片岡直温"},
+
+{q:"『○○銀行が支払い停止』の○○は？",
+choices:["東京渡辺","日本興業","横浜正金","住友"],
+a:"東京渡辺"},
+
+{q:"これにより起こった恐慌は？",
+choices:["金融恐慌","震災恐慌","昭和恐慌","戦後恐慌"],
+a:"金融恐慌"},
+
+/* 5択問題 */
+
+{q:"現在は柏の葉スマートシティや東京ミッドタウンを提供する五代銀行は？",
+choices:["安田","住友","三井","三菱","第一"],
+a:"三井"},
+
+{q:"『富士屋』が発祥の五代銀行は？",
+choices:["安田","住友","三井","三菱","第一"],
+a:"第一"},
+
+{q:"杉並高校でハンドボールを教えている先生の苗字と同じ五代銀行は？",
+choices:["安田","住友","三井","三菱","第一"],
+a:"安田"},
+
+{q:"『○○地所と次に行こう』このCMで有名な○○は？",
+choices:["安田","住友","三井","三菱","第一"],
+a:"三井"},
+
+{q:"世界恐慌はニューヨークのどこで起きた？",
+choices:["ウォール街","マンハッタン港","ブロードウェイ","セントラルパーク"],
+a:"ウォール街"},
+
+{q:"田中義一内閣の次の内閣は？",
+choices:["浜口雄幸","若槻礼次郎","犬養毅","原敬"],
+a:"浜口雄幸"},
+
+{q:"浜口内閣の大蔵大臣は？",
+choices:["井上準之助","片岡直温","高橋是清","若槻礼次郎"],
+a:"井上準之助"},
+
+{q:"欠食児童や女子の身売りが発生した恐慌は？",
+choices:["昭和恐慌","金融恐慌","震災恐慌","世界恐慌"],
+a:"昭和恐慌"}
+
+];
+
+let index=0;
+let score=0;
+let timer;
+let timeLeft;
+let mistakes=[];
+
+function nextQuestion(){
+  if(index>=quizData.length){ finish(); return; }
+
+  document.getElementById("feedback").innerHTML="";
+  const q=quizData[index];
+  document.getElementById("question").innerText=`Q${index+1}. ${q.q}`;
+
+  let shuffled=[...q.choices].sort(()=>Math.random()-0.5);
+  const div=document.getElementById("choices");
+  div.innerHTML="";
+
+  shuffled.forEach(choice=>{
+    const btn=document.createElement("button");
+    btn.className="choice";
+    btn.innerText=choice;
+    btn.onclick=()=>answer(choice);
+    div.appendChild(btn);
+  });
+
+  startTimer();
+}
+
+function startTimer(){
+  timeLeft=10;
+  document.getElementById("timer").innerText=`⏰ 残り${timeLeft}秒`;
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    timeLeft--;
+    document.getElementById("timer").innerText=`⏰ 残り${timeLeft}秒`;
+    if(timeLeft<=0){
+      clearInterval(timer);
+      answer("");
+    }
+  },1000);
+}
+
+function answer(choice){
+  clearInterval(timer);
+  const correct=quizData[index].a;
+  const buttons=document.querySelectorAll(".choice");
+  const feedback=document.getElementById("feedback");
+
+  buttons.forEach(btn=>{
+    btn.disabled=true;
+    if(btn.innerText===correct) btn.classList.add("correct");
+    if(btn.innerText===choice && choice!==correct) btn.classList.add("wrong");
+  });
+
+  if(choice===correct){
+    score++;
+    feedback.innerHTML="⭕ 正解！";
+    feedback.style.color="green";
+  }else{
+    mistakes.push({question:quizData[index].q,correct:correct});
+    feedback.innerHTML=`❌ 正解：${correct}`;
+    feedback.style.color="red";
+  }
+
+  setTimeout(()=>{
+    index++;
+    nextQuestion();
+  },1500);
+}
+
+function finish(){
+  document.getElementById("quizBox").style.display="none";
+
+  let html=`<h2>🎉 クイズ終了 🎉</h2>`;
+  html+=`<p>得点: ${score} / ${quizData.length}</p>`;
+
+  if(mistakes.length>0){
+    html+="<h3>間違えた問題</h3>";
+    mistakes.forEach(m=>{
+      html+=`<p>問題: ${m.question}<br>正解: ${m.correct}</p>`;
+    });
+  }
+
+  html+=`<button class="resultBtn" onclick="location.reload()">もう一度挑戦</button>`;
+
+  document.getElementById("result").innerHTML=html;
+}
+
+nextQuestion();
+
+</script>
+</body>
+</html>
